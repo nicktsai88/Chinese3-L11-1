@@ -1,0 +1,587 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>安藤忠雄：考前總複習 App (完整版)</title>
+    <!-- Tailwind CSS for styling -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- React and ReactDOM -->
+    <script crossorigin src="https://unpkg.com/react@18/umd/react.production.min.js"></script>
+    <script crossorigin src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js"></script>
+    <!-- Babel for JSX -->
+    <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+    <!-- FontAwesome -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    
+    <style>
+        body {
+            font-family: "Noto Sans TC", system-ui, -apple-system, sans-serif;
+            background-color: #f3f4f6;
+        }
+        .hide-answer .answer-text {
+            background-color: #e5e7eb;
+            color: transparent;
+            border-radius: 4px;
+            cursor: pointer;
+            user-select: none;
+            transition: all 0.2s;
+        }
+        .hide-answer .answer-text:hover {
+            background-color: #d1d5db;
+        }
+        .hide-answer .answer-text.revealed {
+            background-color: transparent;
+            color: inherit;
+        }
+        .tab-active {
+            border-bottom: 3px solid #3b82f6;
+            color: #2563eb;
+            background-color: #eff6ff;
+        }
+        .tab-inactive {
+            border-bottom: 3px solid transparent;
+            color: #6b7280;
+        }
+        .tab-inactive:hover {
+            color: #374151;
+            background-color: #f9fafb;
+        }
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        .animate-fade-in {
+            animation: fadeIn 0.4s ease-out forwards;
+        }
+    </style>
+</head>
+<body>
+    <div id="root"></div>
+
+    <script type="text/babel">
+        // ==========================================
+        // DATA SOURCE (完整無漏資料庫)
+        // ==========================================
+        
+        // 1. 形音義資料
+        const shapeSoundMeaningData = [
+            {
+                group: "【契】系列 (重要)",
+                items: [
+                    { char: "鍥", pinyin: "ㄑㄧㄝˋ", word: "鍥而不捨", meaning: "刻。(刻個不停，比喻堅持到底)" },
+                    { char: "契", pinyin: "ㄑㄧˋ", word: "契合", meaning: "投合、切合" },
+                    { char: "楔", pinyin: "ㄒㄧㄝ", word: "楔子", meaning: "小說前的序文" },
+                    { char: "喫", pinyin: "ㄔ", word: "喫茶", meaning: "飲、食。同「吃」" }
+                ]
+            },
+            {
+                group: "【古】系列",
+                items: [
+                    { char: "估", pinyin: "ㄍㄨ", word: "怙惡不悛 (失怙)", meaning: "父親 (註：失怙指喪父)" },
+                    { char: "估", pinyin: "ㄍㄨ", word: "估計", meaning: "評定、推算" },
+                    { char: "沽", pinyin: "ㄍㄨ", word: "待價而沽", meaning: "賣" },
+                    { char: "古", pinyin: "ㄍㄨˇ", word: "人心不古", meaning: "質樸" },
+                    { char: "姑", pinyin: "ㄍㄨ", word: "姑媽", meaning: "子女對父親姐妹的稱呼" },
+                    { char: "辜", pinyin: "ㄍㄨ", word: "辜負", meaning: "背負、虧欠" },
+                    { char: "居", pinyin: "ㄐㄩ", word: "居心叵測", meaning: "存有、懷著" }
+                ]
+            },
+            {
+                group: "【肖】系列",
+                items: [
+                    { char: "削", pinyin: "ㄒㄧㄠ", word: "削木頭", meaning: "用刀斜刮除去物體表層" },
+                    { char: "削", pinyin: "ㄒㄩㄝˋ", word: "削地/削職/剝削", meaning: "分割 / 刪除 / 搜刮" },
+                    { char: "削", pinyin: "ㄒㄩㄝˋ", word: "削弱", meaning: "減弱" },
+                    { char: "削", pinyin: "ㄒㄧㄠ", word: "被削了一頓", meaning: "責怪" },
+                    { char: "宵", pinyin: "ㄒㄧㄠ", word: "通宵達旦", meaning: "夜、夜晚" },
+                    { char: "霄", pinyin: "ㄒㄧㄠ", word: "九霄雲外", meaning: "天空" },
+                    { char: "銷", pinyin: "ㄒㄧㄠ", word: "撤銷", meaning: "去、除去" },
+                    { char: "逍", pinyin: "ㄒㄧㄠ", word: "逍遙", meaning: "自由自在、不受拘束" }
+                ]
+            },
+            {
+                group: "【堯/多音】系列 (極重要)",
+                items: [
+                    { char: "撓", pinyin: "ㄋㄠˊ", word: "不屈不撓", meaning: "屈服、屈曲" },
+                    { char: "撓", pinyin: "ㄋㄠˊ", word: "抓耳撓腮", meaning: "抓、搔" },
+                    { char: "撓", pinyin: "ㄋㄠˊ", word: "阻撓", meaning: "攪擾、阻擾" },
+                    { char: "僥", pinyin: "ㄐㄧㄠˇ", word: "僥倖", meaning: "意外成功或免去災禍" },
+                    { char: "繞", pinyin: "ㄖㄠˋ", word: "圍繞", meaning: "圍、環" },
+                    { char: "饒", pinyin: "ㄖㄠˊ", word: "饒恕/富饒", meaning: "寬恕 / 豐厚" },
+                    { char: "嬈", pinyin: "ㄖㄠˊ", word: "妖嬈", meaning: "嫵媚、美麗" },
+                    { char: "蕘", pinyin: "ㄖㄠˊ", word: "薪蕘", meaning: "燃燒用的柴草" },
+                    { char: "橈", pinyin: "ㄋㄠˊ", word: "畫舸停橈", meaning: "船槳" },
+                    { char: "橈", pinyin: "ㄋㄠˊ", word: "橈直就曲", meaning: "彎曲" },
+                    { char: "燒", pinyin: "ㄕㄠ", word: "燃燒", meaning: "燃燒 (補充比較)" },
+                    { char: "曉", pinyin: "ㄒㄧㄠˇ", word: "破曉/家喻戶曉", meaning: "天剛亮 / 知道、明白" }
+                ]
+            },
+            {
+                group: "【各】系列",
+                items: [
+                    { char: "絡", pinyin: "ㄌㄨㄛˋ", word: "絡繹不絕", meaning: "前後相連，繼續不斷" },
+                    { char: "酪", pinyin: "ㄌㄨㄛˋ", word: "乳酪", meaning: "半凝固食品" },
+                    { char: "烙", pinyin: "ㄌㄠˋ", word: "烙印", meaning: "留下標誌" },
+                    { char: "賂", pinyin: "ㄌㄨˋ", word: "賄賂", meaning: "行賄" },
+                    { char: "客", pinyin: "ㄎㄜˋ", word: "顧客", meaning: "雇主" },
+                    { char: "恪", pinyin: "ㄎㄜˋ", word: "恪守規定", meaning: "謹慎誠敬" },
+                    { char: "落", pinyin: "ㄌㄨㄛˋ", word: "家道中落", meaning: "衰敗" }
+                ]
+            },
+            {
+                group: "【睪】系列",
+                items: [
+                    { char: "繹", pinyin: "ㄧˋ", word: "絡繹/演繹", meaning: "連續不斷 / 推究事理" },
+                    { char: "擇", pinyin: "ㄗㄜˊ", word: "選擇", meaning: "挑選" },
+                    { char: "澤", pinyin: "ㄗㄜˊ", word: "沼澤/恩澤", meaning: "水流匯聚處 / 恩惠" },
+                    { char: "譯", pinyin: "ㄧˋ", word: "翻譯", meaning: "語言轉換" },
+                    { char: "驛", pinyin: "ㄧˋ", word: "驛站", meaning: "供休息、換馬處" },
+                    { char: "驛", pinyin: "ㄧˋ", word: "驛酒 (講義)", meaning: "賞賜酒食" }
+                ]
+            },
+            {
+                group: "其他重要字音字義",
+                items: [
+                    { char: "朝", pinyin: "ㄔㄠˊ", word: "朝向/朝廷", meaning: "對、向 / 辦事處" },
+                    { char: "朝", pinyin: "ㄓㄠ", word: "春朝/朝氣", meaning: "早晨 / 活力" },
+                    { char: "逮", pinyin: "ㄉㄞˋ", word: "逮捕/力有未逮", meaning: "捉 / 及、趕上" },
+                    { char: "綻", pinyin: "ㄓㄢˋ", word: "綻放/皮開肉綻", meaning: "吐放 / 破裂" },
+                    { char: "秉", pinyin: "ㄅㄧㄥˇ", word: "秉持/秉燭", meaning: "堅持 / 執握" },
+                    { char: "想", pinyin: "ㄒㄧㄤˇ", word: "夢想/猜想", meaning: "念頭 / 推測" },
+                    { char: "露", pinyin: "ㄌㄨˋ", word: "露水/顯露", meaning: "水珠 / 表現" },
+                    { char: "露", pinyin: "ㄌㄡˋ", word: "露口風", meaning: "洩漏" },
+                    { char: "遭", pinyin: "ㄗㄠ", word: "遭殃/周遭", meaning: "遇 / 周圍" },
+                    { char: "咎", pinyin: "ㄐㄧㄡˋ", word: "咎由自取", meaning: "災禍" }
+                ]
+            }
+        ];
+
+        // 2. 成語與詞語資料
+        const idiomsData = [
+            { word: "名聞遐邇", meaning: "遠近馳名", antonym: "默默無聞", type: "core" },
+            { word: "微乎其微", meaning: "微不足道", antonym: "舉足輕重", type: "core" },
+            { word: "鍥而不捨", meaning: "不斷刻下去而不停止。比喻堅持到底。", antonym: "半途而廢、功虧一簣", type: "core" },
+            { word: "屢戰屢敗", meaning: "每次打仗都失敗。", antonym: "戰無不勝", type: "core" },
+            { word: "嶄露頭角", meaning: "比喻顯示特出的才華或本領。", antonym: "韜光養晦、深藏不露", type: "core" },
+            { word: "聲名大噪", meaning: "聲望名氣大為提高。", antonym: "默默無聞", type: "core" },
+            { word: "筋疲力竭", meaning: "形容非常疲倦。", antonym: "精神抖擻", type: "core" },
+            { word: "不屈不撓", meaning: "不因為受阻礙而屈服。", antonym: "卑躬屈膝", type: "core" },
+            { word: "懵懂", meaning: "糊塗", antonym: "醒目、明白", type: "advanced" },
+            { word: "幽暗", meaning: "昏暗", antonym: "明亮", type: "advanced" },
+            { word: "隻身", meaning: "單身", antonym: "", type: "advanced" },
+            { word: "正規", meaning: "正軌", antonym: "", type: "advanced" },
+            { word: "央求", meaning: "懇求、請求、央浼", antonym: "", type: "advanced" },
+            { word: "絡繹不絕", meaning: "紛至沓來、接連不斷、川流不息", antonym: "", type: "advanced" },
+            { word: "一望無際", meaning: "一眼望去看不著邊際。形容寬廣、遼闊。", antonym: "", type: "advanced" }
+        ];
+
+        // 3. 課文架構資料
+        const structureData = [
+            {
+                title: "核心主旨",
+                content: "敘述安藤忠雄如何憑藉「熱情」與「意志力」，跨越家庭環境與現實經濟的障礙，朝夢想努力前進。期勉讀者能秉持熱情、自強不息，追尋自己的夢想。"
+            },
+            {
+                title: "第一部分：從興趣中找到夢想 (懵懂時期)",
+                content: "• 順敘法描述童年及青少年時期，安藤隱約察覺對建築的喜愛。\n• 想進木工工廠遭家人反對，轉讀高工機械科。\n• 開始「自學」建築。\n• 關鍵轉折：為了出國看建築，短時間練習並考取職業拳擊手執照，隻身前往曼谷。"
+            },
+            {
+                title: "第二部分：孤獨一人，也要讓夢想開花 (青年時期)",
+                content: "• 高工畢業後，雖家人不反對，但因經濟因素無法進大學念建築。\n• 透過「工作」與「自修苦讀」，繼續追逐夢想。"
+            },
+            {
+                title: "第三部分：旅行，成就了建築家 (壯遊時期)",
+                content: "• 安藤按捺不住想用五官及身體感受空間的好奇心，踏上國際長途旅程。\n• 親身體會世界建築鉅作：目睹海平面與溼地草原體驗「水平」；仰望巴特農神殿體驗「垂直」。\n• 回國後勇奪一項公園設施競圖，堅定開設建築師事務所的決心。"
+            },
+            {
+                title: "第四部分：有一就會有十 (創業初期)",
+                content: "• 敘述創業初期的慘澹經營。\n• 懷著感恩的心執行小案子，秉持「只要有一，就會有十」的信念。\n• 持續讀書、思考（鍛鍊思考能力）。\n• 儘管提案「屢戰屢敗」仍「鍥而不捨」，直到被採用。\n• 強調：機會要自己創造，必須一直發聲。"
+            },
+            {
+                title: "第五部分：得獎後，仍不斷參與國際競圖 (成名之後)",
+                content: "• 聲名大噪、獲普立茲克獎後，不以此自滿。\n• 渴望進步與對話，數度參與國際競圖。\n• 將競圖當作「磨鍊思考、激發潛力、跟國際知名建築師觀摩交流的拳擊場」。\n• 即使成名，仍面臨學歷遭受質疑的挑戰，但依然贏得敬重。"
+            }
+        ];
+
+        // 4. 修辭技巧
+        const rhetoricData = [
+            { type: "轉化", example: "(1) 「孤獨一人，也要讓夢想開花」。\n(2) 「全世界的建築鉅作都跳出教科書，成為他的老師。」" },
+            { type: "映襯", example: "(1) 「他清楚地知道夢想只有一個，但是，邁向夢想的道路卻有很多途徑。」\n(2) 「康莊大道上綻放許多花朵，但是，我一個人卻走著這條大家都看不見的路」。" },
+            { type: "設問", example: "(1) 「你沒受過正規的教育，怎麼能成為一個建築家？」\n(2) 「如果不是做建築家，你會做什麼呢？」" },
+            { type: "引用", example: "「他深信一句日本諺語：『只要有一，就會有十』。」" },
+            { type: "類疊", example: "(1) 「如果你有一個想法，你必須要一直說，一直說。」\n(2) 「他渴望進步，渴望對話。」" }
+        ];
+
+        // 5. 文意深究 (完整14點)
+        const deepMeaningData = [
+            { title: "1. 學歷與夢想的對比", content: "在日本這個學歷至上的國家，大多數人直到上大學，才有機會摸索自己的興趣是什麼。但是安藤忠雄不然。作者以此對比安藤在青春期就找到志向，凸顯其特立獨行。" },
+            { title: "2. 夢想的萌芽", content: "「懵懂之間，覺得喜歡用木頭做東西」、「體驗到自然光線的魅力」、「為少年蓋小屋」。點點滴滴串連起夢想軌跡，說明他是從「興趣」與「實作體驗」中找到夢想。" },
+            { title: "3. 轉念與自學", content: "進木工工廠遭反對 -> 轉念讀高工 -> 走上自學之路。遇到阻礙不放棄，而是轉個彎，靠自己努力實踐。" },
+            { title: "4. 行動力與犧牲", content: "聽說打拳擊可以拿工作簽證，只花兩個多月練習就拿到執照。為了圓夢「無所不用其極」，全力以赴嘗試各種機會。" },
+            { title: "5. 殊途同歸", content: "「邁向夢想的道路卻有很多途徑」。意近於「條條大路通羅馬」。" },
+            { title: "6. 孤獨與堅持", content: "「康莊大道上綻放許多花朵，但是，我一個人卻走著這條大家都看不見的路」。表達不畏艱難、勇往直前的意志。決心以「自學」這條非主流的路達成夢想。" },
+            { title: "7. 求知若渴", content: "「每天到舊書攤報到...再怎麼沒錢吃飯，我都要讀書」。看出其對知識的強烈渴望。" },
+            { title: "8. 行萬里路", content: "旅行讓他比學生更直接體驗「水平」與「垂直」。意近「紙上得來終覺淺，絕知此事要躬行」、「行萬里路勝讀萬卷書」。" },
+            { title: "9. 社會質疑", content: "「你沒受過正規的教育，怎麼能成為一個建築家？」再次點出日本學歷至上的社會氛圍，及他面臨的巨大壓力。" },
+            { title: "10. 準備與機會", content: "沒有案子時，讀書或到戶外思考。印證「凡事豫（預）則立，不豫（預）則廢」。" },
+            { title: "11. 主動發聲", content: "「如果沒有發聲，就不會有任何機會」。機會必須自己創造，萬事起頭難，只要打破「零」的局面，接著「有一就會有十」。" },
+            { title: "12. 成名後的挑戰", content: "即使獲邀擔任東大教授，日本社會仍拿他高工學歷做文章。說明就算聞名國際，偏見依然存在。印證「真金不怕火煉」。" },
+            { title: "13. 永不自滿", content: "「不因委託案多而自滿，渴望進步...」。表現出精益求精、自強不息的精神。" },
+            { title: "14. 競圖的意義", content: "將競圖當作「磨鍊思考、激發潛力」的拳擊場。意近「寶劍鋒從磨礪出，梅花香自苦寒來」。" }
+        ];
+
+        // ==========================================
+        // UI COMPONENTS
+        // ==========================================
+        const SectionHeader = ({ title, icon }) => (
+            <div className="flex items-center gap-3 mb-6 mt-8 border-b-2 border-blue-500 pb-2">
+                <div className="w-10 h-10 rounded-full bg-blue-100 flex items-center justify-center text-blue-600">
+                    <i className={`fas ${icon} text-xl`}></i>
+                </div>
+                <h2 className="text-2xl font-bold text-gray-800">{title}</h2>
+            </div>
+        );
+
+        const CharCard = ({ item, hideMode }) => {
+            const [revealed, setRevealed] = React.useState(false);
+            const handleReveal = () => { if(hideMode) setRevealed(!revealed); };
+
+            return (
+                <div className="bg-white p-5 rounded-xl shadow-sm border border-gray-100 hover:shadow-md transition-all duration-300 flex flex-col items-center text-center h-full">
+                    <div className="mb-3 w-full flex justify-between items-start">
+                        <span className="text-4xl font-black text-blue-600 font-serif">{item.char}</span>
+                        <span className={`text-sm px-2 py-1 rounded-md font-mono transition-colors ${hideMode && !revealed ? 'bg-gray-800 text-gray-800 cursor-pointer select-none' : 'bg-gray-100 text-gray-600'}`} onClick={handleReveal}>
+                            {item.pinyin}
+                        </span>
+                    </div>
+                    <div className="w-full text-left border-t pt-3">
+                        <div className="font-bold text-gray-800 mb-1">{item.word}</div>
+                        <div className={`text-sm text-gray-600 leading-relaxed ${hideMode && !revealed ? 'bg-gray-200 text-gray-200 rounded cursor-pointer select-none' : ''}`} onClick={handleReveal}>
+                            {item.meaning}
+                        </div>
+                    </div>
+                </div>
+            );
+        };
+
+        const IdiomItem = ({ item }) => (
+            <div className={`p-5 rounded-xl shadow-sm border-l-4 transition-all hover:shadow-md ${item.type === 'core' ? 'bg-white border-green-500' : 'bg-green-50 border-green-600'}`}>
+                <div className="flex flex-col sm:flex-row sm:justify-between sm:items-center mb-2">
+                    <h3 className="text-xl font-bold text-gray-800 flex items-center gap-2">
+                        {item.word}
+                        {item.type === 'advanced' && <span className="text-xs bg-green-600 text-white px-2 py-0.5 rounded-full">進階</span>}
+                    </h3>
+                    {item.antonym && (
+                        <span className="text-xs text-red-600 bg-red-50 px-2 py-1 rounded border border-red-100 mt-2 sm:mt-0">
+                            反：{item.antonym}
+                        </span>
+                    )}
+                </div>
+                <p className="text-gray-700">{item.meaning}</p>
+            </div>
+        );
+
+        // ==========================================
+        // QUIZ ENGINE
+        // ==========================================
+        const QuizEngine = () => {
+            const [currentQuestion, setCurrentQuestion] = React.useState(0);
+            const [score, setScore] = React.useState(0);
+            const [showScore, setShowScore] = React.useState(false);
+            const [questions, setQuestions] = React.useState([]);
+            const [selectedAnswer, setSelectedAnswer] = React.useState(null);
+            const [isCorrect, setIsCorrect] = React.useState(null);
+
+            React.useEffect(() => {
+                const q = [];
+                // 1. 成語含義題
+                idiomsData.forEach(item => {
+                    if (Math.random() > 0.6) {
+                        q.push({
+                            question: `「${item.meaning}」是指哪個詞語？`,
+                            options: [item.word, ...idiomsData.filter(i => i.word !== item.word).sort(() => 0.5 - Math.random()).slice(0, 3).map(i => i.word)].sort(() => 0.5 - Math.random()),
+                            answer: item.word
+                        });
+                    }
+                });
+                // 2. 字音題
+                const flatChars = shapeSoundMeaningData.flatMap(g => g.items);
+                for(let i=0; i<8; i++) {
+                    const item = flatChars[Math.floor(Math.random() * flatChars.length)];
+                    q.push({
+                        question: `請問「${item.char}」在詞語「${item.word}」中的正確注音是？`,
+                        options: [item.pinyin, ...flatChars.filter(c => c.pinyin !== item.pinyin).sort(() => 0.5 - Math.random()).slice(0, 3).map(c => c.pinyin)].sort(() => 0.5 - Math.random()),
+                        answer: item.pinyin
+                    });
+                }
+                // 3. 字義題
+                 for(let i=0; i<5; i++) {
+                    const item = flatChars[Math.floor(Math.random() * flatChars.length)];
+                    const shortMeaning = item.meaning.length > 20 ? item.meaning.substring(0, 20) + "..." : item.meaning;
+                    q.push({
+                        question: `「${item.word}」中的「${item.char}」或是整詞解釋為？`,
+                        options: [shortMeaning, ...flatChars.filter(c => c.meaning !== item.meaning).sort(() => 0.5 - Math.random()).slice(0, 3).map(c => c.meaning.length > 20 ? c.meaning.substring(0,20)+"..." : c.meaning)].sort(() => 0.5 - Math.random()),
+                        answer: shortMeaning
+                    });
+                }
+                setQuestions(q.sort(() => 0.5 - Math.random()).slice(0, 15)); // 隨機取15題
+            }, []);
+
+            const handleAnswer = (option) => {
+                if (selectedAnswer) return;
+                setSelectedAnswer(option);
+                if (option === questions[currentQuestion].answer) {
+                    setScore(score + 1);
+                    setIsCorrect(true);
+                } else {
+                    setIsCorrect(false);
+                }
+                setTimeout(() => {
+                    const nextQuestion = currentQuestion + 1;
+                    if (nextQuestion < questions.length) {
+                        setCurrentQuestion(nextQuestion);
+                        setSelectedAnswer(null);
+                        setIsCorrect(null);
+                    } else {
+                        setShowScore(true);
+                    }
+                }, 1200);
+            };
+
+            const resetQuiz = () => window.location.reload();
+
+            if (questions.length === 0) return <div className="text-center py-10">正在載入題庫...</div>;
+
+            if (showScore) {
+                return (
+                    <div className="text-center p-8 bg-white rounded-xl shadow-lg max-w-lg mx-auto mt-10 animate-fade-in">
+                        <div className="w-20 h-20 bg-blue-100 rounded-full flex items-center justify-center mx-auto mb-4 text-blue-600 text-3xl">
+                            <i className="fas fa-trophy"></i>
+                        </div>
+                        <h2 className="text-2xl font-bold mb-2 text-gray-800">測驗結束！</h2>
+                        <div className="text-6xl font-black text-blue-600 mb-2">{score} <span className="text-2xl text-gray-400 font-normal">/ {questions.length}</span></div>
+                        <p className="text-gray-600 mb-8">{score === questions.length ? "太強了！完全制霸！" : score > questions.length * 0.8 ? "表現優異，繼續保持！" : "再複習一下重點吧！"}</p>
+                        <button onClick={resetQuiz} className="bg-blue-600 text-white px-8 py-3 rounded-full hover:bg-blue-700 transition shadow-lg hover:shadow-xl transform hover:-translate-y-1">
+                            再測一次
+                        </button>
+                    </div>
+                );
+            }
+
+            return (
+                <div className="max-w-2xl mx-auto mt-4 animate-fade-in">
+                    <div className="bg-white rounded-xl shadow-lg p-6 md:p-8">
+                        <div className="flex justify-between items-center mb-6 border-b pb-4">
+                            <div className="text-gray-500 font-bold flex items-center gap-2">
+                                <span className="bg-gray-100 px-2 py-1 rounded text-sm">Q{currentQuestion + 1}</span>
+                                <span className="text-sm">共 {questions.length} 題</span>
+                            </div>
+                            <div className="text-blue-600 font-bold">目前得分: {score}</div>
+                        </div>
+                        <h3 className="text-xl font-bold text-gray-800 mb-8 leading-relaxed">{questions[currentQuestion].question}</h3>
+                        <div className="space-y-3">
+                            {questions[currentQuestion].options.map((option, index) => (
+                                <button
+                                    key={index}
+                                    onClick={() => handleAnswer(option)}
+                                    className={`w-full p-4 text-left rounded-xl border-2 transition-all duration-200 relative ${
+                                        selectedAnswer 
+                                            ? option === questions[currentQuestion].answer 
+                                                ? 'bg-green-50 border-green-500 text-green-800 font-bold'
+                                                : option === selectedAnswer
+                                                    ? 'bg-red-50 border-red-500 text-red-800'
+                                                    : 'bg-gray-50 border-gray-100 opacity-50'
+                                            : 'bg-white border-gray-200 hover:border-blue-400 hover:bg-blue-50 hover:shadow-md'
+                                    }`}
+                                    disabled={selectedAnswer !== null}
+                                >
+                                    <div className="flex justify-between items-center">
+                                        <span>{option}</span>
+                                        {selectedAnswer && option === questions[currentQuestion].answer && <i className="fas fa-check-circle text-green-500"></i>}
+                                        {selectedAnswer && option === selectedAnswer && option !== questions[currentQuestion].answer && <i className="fas fa-times-circle text-red-500"></i>}
+                                    </div>
+                                </button>
+                            ))}
+                        </div>
+                    </div>
+                </div>
+            );
+        };
+
+        // ==========================================
+        // MAIN APP
+        // ==========================================
+        const App = () => {
+            const [activeTab, setActiveTab] = React.useState('shape');
+            const [hideMode, setHideMode] = React.useState(false);
+
+            const renderContent = () => {
+                switch(activeTab) {
+                    case 'shape':
+                        return (
+                            <div className="animate-fade-in pb-10">
+                                <div className="bg-blue-50 border-l-4 border-blue-500 p-4 rounded-r-lg mb-6 flex flex-col md:flex-row justify-between items-center gap-4 shadow-sm">
+                                    <div className="text-blue-800 flex items-start gap-3">
+                                        <i className="fas fa-info-circle mt-1"></i>
+                                        <div>
+                                            <p className="font-bold">學習小撇步：</p>
+                                            <p className="text-sm">開啟「背誦模式」可遮蔽注音與解釋，自我檢測更有效！</p>
+                                        </div>
+                                    </div>
+                                    <label className="inline-flex items-center cursor-pointer select-none bg-white px-4 py-2 rounded-full shadow-sm border">
+                                        <input type="checkbox" checked={hideMode} onChange={() => setHideMode(!hideMode)} className="sr-only peer" />
+                                        <div className="relative w-11 h-6 bg-gray-200 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full rtl:peer-checked:after:-translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:start-[2px] after:bg-white after:border-gray-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-blue-600"></div>
+                                        <span className="ms-3 text-sm font-bold text-gray-700">背誦模式</span>
+                                    </label>
+                                </div>
+                                {shapeSoundMeaningData.map((group, idx) => (
+                                    <div key={idx} className="mb-10">
+                                        <h3 className="text-xl font-bold text-gray-800 mb-4 flex items-center gap-2">
+                                            <span className="w-1.5 h-6 bg-blue-600 rounded-full"></span>
+                                            {group.group}
+                                        </h3>
+                                        <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4">
+                                            {group.items.map((item, i) => (
+                                                <CharCard key={i} item={item} hideMode={hideMode} />
+                                            ))}
+                                        </div>
+                                    </div>
+                                ))}
+                            </div>
+                        );
+                    case 'idiom':
+                        return (
+                            <div className="grid grid-cols-1 md:grid-cols-2 gap-5 animate-fade-in pb-10">
+                                {idiomsData.map((item, idx) => (
+                                    <IdiomItem key={idx} item={item} />
+                                ))}
+                            </div>
+                        );
+                    case 'structure':
+                        return (
+                            <div className="space-y-8 animate-fade-in pb-10 max-w-4xl mx-auto">
+                                <div className="bg-gradient-to-br from-blue-600 to-indigo-700 text-white p-8 rounded-2xl shadow-xl transform hover:scale-[1.01] transition-transform">
+                                    <div className="flex items-center gap-3 mb-4">
+                                        <i className="fas fa-bullseye text-2xl text-blue-200"></i>
+                                        <h3 className="text-2xl font-bold">核心主旨</h3>
+                                    </div>
+                                    <p className="leading-loose text-lg opacity-95">{structureData[0].content}</p>
+                                </div>
+                                <div className="relative border-l-4 border-gray-200 ml-4 space-y-10 pl-8 py-4">
+                                    {structureData.slice(1).map((item, idx) => (
+                                        <div key={idx} className="relative group">
+                                            <div className="absolute -left-[45px] top-0 bg-white border-4 border-blue-500 w-8 h-8 rounded-full flex items-center justify-center font-bold text-blue-600 text-sm shadow-md z-10 group-hover:scale-110 transition-transform">
+                                                {idx + 1}
+                                            </div>
+                                            <h4 className="text-xl font-bold text-gray-800 mb-3">{item.title}</h4>
+                                            <div className="bg-white p-6 rounded-xl shadow-sm border border-gray-100 whitespace-pre-line leading-relaxed text-gray-700 hover:shadow-md transition-shadow">
+                                                {item.content}
+                                            </div>
+                                        </div>
+                                    ))}
+                                </div>
+                            </div>
+                        );
+                    case 'analysis':
+                        return (
+                            <div className="grid grid-cols-1 xl:grid-cols-2 gap-8 animate-fade-in pb-10">
+                                <div>
+                                    <SectionHeader title="修辭技巧" icon="fa-pen-fancy" />
+                                    <div className="space-y-5">
+                                        {rhetoricData.map((item, idx) => (
+                                            <div key={idx} className="bg-white p-5 rounded-xl shadow-sm border-t-4 border-purple-500 hover:shadow-md transition-shadow">
+                                                <div className="font-bold text-purple-700 mb-3 text-lg flex items-center gap-2">
+                                                    <i className="fas fa-quote-left text-sm opacity-50"></i>
+                                                    {item.type}
+                                                </div>
+                                                <div className="text-gray-700 whitespace-pre-line bg-gray-50 p-4 rounded-lg leading-relaxed border border-gray-100">{item.example}</div>
+                                            </div>
+                                        ))}
+                                    </div>
+                                </div>
+                                <div>
+                                    <SectionHeader title="文意深究 (必考14點)" icon="fa-lightbulb" />
+                                    <div className="space-y-4">
+                                        {deepMeaningData.map((item, idx) => (
+                                            <div key={idx} className="bg-white p-5 rounded-xl shadow-sm hover:shadow-md transition-all border border-gray-100 group">
+                                                <div className="font-bold text-gray-800 mb-2 flex items-start gap-3">
+                                                    <span className="mt-1.5 w-2 h-2 bg-orange-500 rounded-full group-hover:scale-150 transition-transform"></span>
+                                                    <span className="text-lg">{item.title}</span>
+                                                </div>
+                                                <p className="text-gray-600 pl-5 leading-relaxed">{item.content}</p>
+                                            </div>
+                                        ))}
+                                    </div>
+                                </div>
+                            </div>
+                        );
+                    case 'quiz':
+                        return <QuizEngine />;
+                    default:
+                        return null;
+                }
+            };
+
+            const tabs = [
+                {id: 'shape', label: '形音義', icon: 'fa-font'},
+                {id: 'idiom', label: '詞語成語', icon: 'fa-book-bookmark'},
+                {id: 'structure', label: '課文架構', icon: 'fa-sitemap'},
+                {id: 'analysis', label: '修辭與深究', icon: 'fa-magnifying-glass'},
+                {id: 'quiz', label: '自我測驗', icon: 'fa-clipboard-check'}
+            ];
+
+            return (
+                <div className="min-h-screen bg-gray-50 pb-24 md:pb-0">
+                    <header className="bg-white shadow-sm sticky top-0 z-50 backdrop-blur-md bg-white/90">
+                        <div className="max-w-6xl mx-auto px-4 py-4 flex justify-between items-center">
+                            <div>
+                                <h1 className="text-xl md:text-2xl font-black text-gray-800 flex items-center gap-2 tracking-tight">
+                                    <span className="text-blue-600"><i className="fas fa-shapes"></i></span>
+                                    安藤忠雄
+                                    <span className="text-sm font-medium text-gray-500 mt-1 hidden sm:inline bg-gray-100 px-2 py-1 rounded">考前總複習</span>
+                                </h1>
+                            </div>
+                            <div className="text-xs text-gray-400 font-mono hidden md:block">v2.0 完整收錄版</div>
+                        </div>
+                        <div className="hidden md:flex max-w-6xl mx-auto px-4 gap-1 border-t">
+                            {tabs.map(tab => (
+                                <button
+                                    key={tab.id}
+                                    onClick={() => setActiveTab(tab.id)}
+                                    className={`flex items-center gap-2 px-6 py-4 font-bold transition-all duration-200 ${activeTab === tab.id ? 'tab-active' : 'tab-inactive'}`}
+                                >
+                                    <i className={`fas ${tab.icon} ${activeTab === tab.id ? 'scale-110' : ''} transition-transform`}></i>
+                                    {tab.label}
+                                </button>
+                            ))}
+                        </div>
+                    </header>
+
+                    <main className="max-w-6xl mx-auto px-4 py-8">
+                        {renderContent()}
+                    </main>
+
+                    <nav className="md:hidden fixed bottom-0 left-0 right-0 bg-white border-t border-gray-200 z-50 pb-safe shadow-[0_-4px_6px_-1px_rgba(0,0,0,0.05)]">
+                        <div className="flex justify-around items-center">
+                            {tabs.map(tab => (
+                                <button
+                                    key={tab.id}
+                                    onClick={() => setActiveTab(tab.id)}
+                                    className={`flex flex-col items-center p-3 w-full transition-colors ${activeTab === tab.id ? 'text-blue-600 bg-blue-50' : 'text-gray-400 hover:text-gray-600'}`}
+                                >
+                                    <i className={`fas ${tab.icon} text-xl mb-1 ${activeTab === tab.id ? '-translate-y-1' : ''} transition-transform`}></i>
+                                    <span className="text-[10px] font-bold">{tab.label}</span>
+                                </button>
+                            ))}
+                        </div>
+                    </nav>
+                </div>
+            );
+        };
+
+        const root = ReactDOM.createRoot(document.getElementById('root'));
+        root.render(<App />);
+    </script>
+</body>
+</html>
